@@ -15,6 +15,14 @@ import java.util.stream.StreamSupport;
 public class StateCensusAnalyser {
 
     public int loadStateCensusData(String csvFilePath) throws CensusAnalyserException {
+        return this.loadCSVData(csvFilePath, CSVStateCensus.class, "State,Population,AreaInSqKm,DensityPerSqKm");
+    }
+
+    public int loadStateCodeData(String csvFilePath) throws CensusAnalyserException {
+        return this.loadCSVData(csvFilePath, CSVStates.class, "SrNo,StateName,TIN,StateCode");
+    }
+
+    private <E> int loadCSVData(String csvFilePath, Class<E> csvClass, String expectedHeader) throws CensusAnalyserException {
         if (!csvFilePath.endsWith(".csv")) {
             throw new CensusAnalyserException("Incorrect file type",
                     CensusAnalyserException.ExceptionType.INCORRECT_TYPE_ISSUE);
@@ -31,19 +39,19 @@ public class StateCensusAnalyser {
                     throw new CensusAnalyserException("Incorrect delimiter",
                             CensusAnalyserException.ExceptionType.DELIMITER_ISSUE);
                 }
-                if (!header.equals("State,Population,AreaInSqKm,DensityPerSqKm")) {
+                if (!header.equals(expectedHeader)) {
                     throw new CensusAnalyserException("Incorrect header",
                             CensusAnalyserException.ExceptionType.HEADER_ISSUE);
                 }
             }
 
-            CsvToBeanBuilder<CSVStateCensus> csvToBeanBuilder = new CsvToBeanBuilder<>(reader);
-            csvToBeanBuilder.withType(CSVStateCensus.class);
+            CsvToBeanBuilder<E> csvToBeanBuilder = new CsvToBeanBuilder<>(reader);
+            csvToBeanBuilder.withType(csvClass);
             csvToBeanBuilder.withIgnoreLeadingWhiteSpace(true);
-            CsvToBean<CSVStateCensus> csvToBean = csvToBeanBuilder.build();
-            Iterator<CSVStateCensus> censusCSVIterator = csvToBean.iterator();
+            CsvToBean<E> csvToBean = csvToBeanBuilder.build();
+            Iterator<E> censusCSVIterator = csvToBean.iterator();
 
-            Iterable<CSVStateCensus> csvIterable = () -> censusCSVIterator;
+            Iterable<E> csvIterable = () -> censusCSVIterator;
             int numOfEntries = (int) StreamSupport.stream(csvIterable.spliterator(), false).count();
             return numOfEntries;
         } catch (IOException e) {
